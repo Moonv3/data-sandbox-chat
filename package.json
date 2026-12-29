@@ -1,0 +1,10 @@
+{
+  "name": "data-sandbox-chat",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Chat-Based Data Processing Sandbox — proyek SDD modular (lihat SPEC.md & PROGRESS.md)",
+  "scripts": {
+    "test": "node --test"
+  }
+}

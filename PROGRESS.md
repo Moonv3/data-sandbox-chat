@@ -1,0 +1,24 @@
+# PROGRESS.md — Kemajuan Proyek (Spec-Driven Development)
+
+## Prinsip SDD & Efisiensi Sesi
+- Spesifikasi (`SPEC.md` & `REQ.md`) ditetapkan sebelum implementasi fitur baru.
+- Kerjakan **1 fase per sesi** di OpenCode agar konteks tetap ringkas dan terhindar dari kehabisan token.
+- Lakukan `git commit` pada akhir setiap fase yang lulus verifikasi.
+
+## Tahapan Fase
+- [x] **Fase 0 — Spesifikasi SDD:** Penyusunan `SPEC.md`, `REQ.md`, `PROGRESS.md`, dan `AGENTS.md`.
+- [x] **Fase 1 — Session & Range Engine (`src/session-engine.js`):** Pembuatan room, buka/tutup sesi dengan kode unik (`S-01`, dst.), serta seleksi sesi tunggal / semua sesi / rentang sesi.
+- [ ] **Fase 2 — Data Ingestion, Issue Reporter, Search & Review (`src/data-processor.js`):** Parsing input teks & file, deteksi & pelaporan masalah data ("beritahu dulu"), pencarian data, serta review + interpretasi.
+- [ ] **Fase 3 — End-of-Session Summary, Visualization & Export (`src/analyzer-viz.js`, `src/storage.js`):** Rangkuman & diagram otomatis saat sesi berakhir atau lintas/rentang sesi, pencarian riwayat, persistensi lokal, dan fitur download.
+- [ ] **Fase 4 — Desktop Chat UI, Detail Modal & EasyTouch Shortcut (`index.html`, `styles.css`, `src/app.js`):** Antarmuka chat desktop, ringkasan + visualisasi di bubble, tombol buka detail, dan tombol bulat *shortcut* di pojok.
+- [ ] **Fase 5 — Verifikasi SDD & Upgradability Polish:** Pengujian menyeluruh skenario utama & *edge case*, penyelarasan akhir terhadap `SPEC.md`/`REQ.md`, dan kesiapan modul untuk *upgrade*.
+
+## Fase Aktif
+- **Fase 2**
+
+## Catatan Penyelesaian
+- **Fase 1 (selesai, 2026-12-29):** `src/session-engine.js` + `tests/session-engine.test.js` (27 tes lulus via `npm test`). API: `createRoom`, `startSession`, `closeSession`, `getActiveSession`, `appendEntry`, `getSessionByCode`, `selectSessions`, `normalizeSessionCode`, `parseSessionRange`, `SessionEngineError`.
+  - Semua fungsi murni dan immutable (mengembalikan room baru).
+  - Kode sesi berurutan `S-01`, `S-02`, ... dan tidak dipakai ulang berkat `nextSessionNumber` di room.
+  - `selectSessions` menerima `"all"`, `"S-02"`, `"S-01..S-03"`, atau `{ mode: "all" | "single" | "range" }`; hanya sesi tertutup yang terpilih, hasil terurut naik.
+  - Error terstruktur (`SessionEngineError.code`): `INVALID_TITLE`, `INVALID_TOPIC_TYPE`, `INVALID_ROOM_ID`, `INVALID_ROOM`, `INVALID_SESSION_CODE`, `INVALID_RANGE`, `INVALID_SELECTOR`, `INVALID_SNAPSHOT`, `INVALID_ENTRY`, `SESSION_ACTIVE`, `SESSION_NOT_FOUND`, `SESSION_NOT_ACTIVE`, `SESSION_NOT_CLOSED`, `NO_ACTIVE_SESSION`, `NO_SESSIONS_SELECTED`.
