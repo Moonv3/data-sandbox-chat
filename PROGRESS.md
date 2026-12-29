@@ -9,12 +9,12 @@
 - [x] **Fase 0 — Spesifikasi SDD:** Penyusunan `SPEC.md`, `REQ.md`, `PROGRESS.md`, dan `AGENTS.md`.
 - [x] **Fase 1 — Session & Range Engine (`src/session-engine.js`):** Pembuatan room, buka/tutup sesi dengan kode unik (`S-01`, dst.), serta seleksi sesi tunggal / semua sesi / rentang sesi.
 - [x] **Fase 2 — Data Ingestion, Issue Reporter, Search & Review (`src/data-processor.js`):** Parsing input teks & file, deteksi & pelaporan masalah data ("beritahu dulu"), pencarian data, serta review + interpretasi.
-- [ ] **Fase 3 — End-of-Session Summary, Visualization & Export (`src/analyzer-viz.js`, `src/storage.js`):** Rangkuman & diagram otomatis saat sesi berakhir atau lintas/rentang sesi, pencarian riwayat, persistensi lokal, dan fitur download.
+- [x] **Fase 3 — End-of-Session Summary, Visualization & Export (`src/analyzer-viz.js`, `src/storage.js`):** Rangkuman & diagram otomatis saat sesi berakhir atau lintas/rentang sesi, pencarian riwayat, persistensi lokal, dan fitur download.
 - [ ] **Fase 4 — Desktop Chat UI, Detail Modal & EasyTouch Shortcut (`index.html`, `styles.css`, `src/app.js`):** Antarmuka chat desktop, ringkasan + visualisasi di bubble, tombol buka detail, dan tombol bulat *shortcut* di pojok.
 - [ ] **Fase 5 — Verifikasi SDD & Upgradability Polish:** Pengujian menyeluruh skenario utama & *edge case*, penyelarasan akhir terhadap `SPEC.md`/`REQ.md`, dan kesiapan modul untuk *upgrade*.
 
 ## Fase Aktif
-- **Fase 3**
+- **Fase 4**
 
 ## Catatan Penyelesaian
 - **Fase 1 (selesai, 2026-12-29):** `src/session-engine.js` + `tests/session-engine.test.js` (27 tes lulus via `npm test`). API: `createRoom`, `startSession`, `closeSession`, `getActiveSession`, `appendEntry`, `getSessionByCode`, `selectSessions`, `normalizeSessionCode`, `parseSessionRange`, `SessionEngineError`.
@@ -31,3 +31,15 @@
   - `searchRows(rows, query, { fields, caseSensitive })` → `[{ row, rowIndex, matchedFields }]`.
   - `reviewData(result)` → kelengkapan, statistik per kolom (mean/median/kuartil/outlier IQR/histogram untuk numerik; nilai unik & top values untuk teks), ringkasan masalah, dan `interpretation` naratif berbahasa Indonesia.
   - Error (`DataProcessorError.code`): `INVALID_INPUT`, `EMPTY_INPUT`, `INVALID_OPTION`, `INVALID_DATA`, `INVALID_QUERY`.
+- **Fase 3 (selesai, 2026-12-29):** `src/analyzer-viz.js` (22 tes) + `src/storage.js` (23 tes); total 104 tes lulus via `npm test`.
+  - `analyzer-viz.js`: `buildSessionSummary(session)`, `buildMultiSessionSummary(sessions, { label, scope })`, `buildRoomSummary(room, selector)`, `closeSessionWithSummary(room, sessionId, { endedAt })` → `{ room, snapshot }`, `renderChartSvg(chartSpec, { width, height })` (SVG string murni, semua teks di-escape), `formatNumberId`, `AnalyzerError`.
+    - Snapshot: `{ kind, version, scope, label, title, sessionCodes, generatedAt, entryCount, skippedEntryCount, rowCount, columnCount, review, charts }`.
+    - Diagram: `donut` kelengkapan (`chart-completeness`) + maks. 4 diagram kolom `bar` (`chart-col-N`): histogram numerik / nilai tersering teks.
+    - Konvensi entri sesi: `{ parsed }`, hasil `parseInput` langsung, `{ rawText, fileName? }`, atau string mentah; entri tak dikenal dilewati & dihitung di `skippedEntryCount`.
+    - Penggabungan: kolom = gabungan; tipe kolom `number` hanya bila semua entri yang memuat kolom menandainya numerik; `rowIndex` masalah dipetakan ke indeks global.
+    - `closeSessionWithSummary` memanggil `closeSession` session-engine dengan snapshot sebagai `summarySnapshot`; error selector/sesi dari session-engine diteruskan apa adanya.
+    - Error (`AnalyzerError.code`): `INVALID_SESSION`, `INVALID_SESSIONS`, `INVALID_CHART`.
+  - `storage.js`: `createStorage({ backend, key })` → `load()` (`status`: `ok|empty|repaired|corrupt|unavailable`, `state`, `warnings`), `save(state)` → `{ ok, error }`, `clear()`; `sanitizeState`, `createInitialState`, `STORAGE_KEY = 'data-sandbox-chat:v1'`.
+    - `searchMessages(messages, query, { caseSensitive, kinds, sender, sessionCode, includePayload })` → `[{ message, matchedIn }]` untuk pencarian riwayat pesan + filter.
+    - Ekspor: `rowsToCsv(rows, columns, { delimiter })`, `snapshotToJson(snapshot)`, `snapshotToMarkdown(snapshot)`, `normalizeFileName`, `downloadTextFile(fileName, content, { mimeType, document, urlApi })` (Blob + anchor sementara; `document`/`urlApi` dapat di-inject untuk tes).
+    - Error (`StorageError.code`): `INVALID_DATA`, `INVALID_QUERY`, `INVALID_EXPORT`, `DOWNLOAD_UNAVAILABLE`.
