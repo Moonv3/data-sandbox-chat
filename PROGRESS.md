@@ -10,11 +10,11 @@
 - [x] **Fase 1 — Session & Range Engine (`src/session-engine.js`):** Pembuatan room, buka/tutup sesi dengan kode unik (`S-01`, dst.), serta seleksi sesi tunggal / semua sesi / rentang sesi.
 - [x] **Fase 2 — Data Ingestion, Issue Reporter, Search & Review (`src/data-processor.js`):** Parsing input teks & file, deteksi & pelaporan masalah data ("beritahu dulu"), pencarian data, serta review + interpretasi.
 - [x] **Fase 3 — End-of-Session Summary, Visualization & Export (`src/analyzer-viz.js`, `src/storage.js`):** Rangkuman & diagram otomatis saat sesi berakhir atau lintas/rentang sesi, pencarian riwayat, persistensi lokal, dan fitur download.
-- [ ] **Fase 4 — Desktop Chat UI, Detail Modal & EasyTouch Shortcut (`index.html`, `styles.css`, `src/app.js`):** Antarmuka chat desktop, ringkasan + visualisasi di bubble, tombol buka detail, dan tombol bulat *shortcut* di pojok.
+- [x] **Fase 4 — Desktop Chat UI, Detail Modal & EasyTouch Shortcut (`index.html`, `styles.css`, `src/app.js`):** Antarmuka chat desktop, ringkasan + visualisasi di bubble, tombol buka detail, dan tombol bulat *shortcut* di pojok.
 - [ ] **Fase 5 — Verifikasi SDD & Upgradability Polish:** Pengujian menyeluruh skenario utama & *edge case*, penyelarasan akhir terhadap `SPEC.md`/`REQ.md`, dan kesiapan modul untuk *upgrade*.
 
 ## Fase Aktif
-- **Fase 4**
+- **Fase 5**
 
 ## Catatan Penyelesaian
 - **Fase 1 (selesai, 2026-12-29):** `src/session-engine.js` + `tests/session-engine.test.js` (27 tes lulus via `npm test`). API: `createRoom`, `startSession`, `closeSession`, `getActiveSession`, `appendEntry`, `getSessionByCode`, `selectSessions`, `normalizeSessionCode`, `parseSessionRange`, `SessionEngineError`.
@@ -43,3 +43,13 @@
     - `searchMessages(messages, query, { caseSensitive, kinds, sender, sessionCode, includePayload })` → `[{ message, matchedIn }]` untuk pencarian riwayat pesan + filter.
     - Ekspor: `rowsToCsv(rows, columns, { delimiter })`, `snapshotToJson(snapshot)`, `snapshotToMarkdown(snapshot)`, `normalizeFileName`, `downloadTextFile(fileName, content, { mimeType, document, urlApi })` (Blob + anchor sementara; `document`/`urlApi` dapat di-inject untuk tes).
     - Error (`StorageError.code`): `INVALID_DATA`, `INVALID_QUERY`, `INVALID_EXPORT`, `DOWNLOAD_UNAVAILABLE`.
+- **Fase 4 (selesai, 2026-12-29):** `index.html`, `styles.css`, `src/app.js` (lapis murni + lapis DOM), `tests/app.test.js` (20 tes; total 124 tes lulus via `npm test`).
+  - `src/app.js` lapis murni (dapat diimpor di Node tanpa DOM): `createRoomInState`, `selectRoomInState`, `deleteRoomInState`, `startSessionInState`, `closeActiveSessionInState`, `buildRoomVizInState`, `reviewScopeInState`, `ingestData`, `applyEntryAction`, `searchRoomData`, `bootstrapState`, `latestClosedSession`, `findEntry`, `findMessage`, `entryStatusOf`, `findEntryReviewSnapshot`, `buildChatMessage`, `formatDateTime`, `formatClock`, `describeError`, `SAMPLE_DATA`, `TOPIC_OPTIONS`, `AppError`.
+    - `ingestData(state, { text, fileName, source, format, at })` → validasi & parsing dulu sebelum mutasi state; data bersih langsung `review` + diagram, data bermasalah hanya `issue_report` dengan opsi `review_issues` / `process_valid_only` / `cancel` (tidak pernah mengubah data asli); sesi aktif dibuat otomatis bila belum ada.
+    - `applyEntryAction` menandai semua laporan masalah entri sebagai selesai (`resolved`, `action`, `resolvedAt`), menambah pesan review bila diproses, atau pesan pemberitahuan bila dibatalkan. Error (`AppError.code`): `NO_ROOM`, `ROOM_NOT_FOUND`, `NO_ACTIVE_SESSION`, `NO_SESSIONS`, `ENTRY_NOT_FOUND`, `INVALID_ACTION`.
+    - `bootstrapState(storage)` memuat localStorage, menyemai room "Daftar Tugas" bila kosong, dan mengembalikan peringatan penyimpanan ke banner.
+  - Lapis DOM (hanya aktif bila `document` tersedia): sidebar room + sesi (mulai/akhiri/klik sesi selesai untuk rangkuman), header dengan tombol Cari/Review/Rangkum, timeline bubble (chip status, pratinjau tabel, grid diagram SVG, tombol aksi laporan masalah, "Buka detail"), composer teks + unggah file (CSV/TSV/JSON/TXT) dengan `Ctrl+Enter`, toast, banner peringatan penyimpanan.
+  - `#detail-modal` bertab: entri data → Tabel Data (tabel penuh, sorotan baris/kolom bermasalah), Masalah Data, Review & Diagram; rangkuman → Ringkasan & Diagram (diagram diperbesar + metrik), Statistik Kolom, Masalah Data. Footer unduh CSV asli/valid, Markdown, JSON.
+  - Dialog serbaguna: buat room (topik bawaan/kustom), konfirmasi hapus room & akhiri sesi, Rangkum & Visualisasi (semua / satu sesi / rentang), Olah Rentang Sesi (`S-01..S-03`), Unduh Data (CSV asli/valid per entri + rangkuman Markdown/JSON), Cari Data & Pesan (pesan via `searchMessages`, baris via `searchRoomData`; klik hasil melompat ke pesan atau membuka tabel dengan baris tersorot).
+  - EasyTouch: tombol bulat putih mengambang di pojok kanan bawah dengan 6 aksi cepat (Mulai/Akhiri Sesi, Cari Data, Review & Interpretasi, Rangkum & Visualisasi, Olah Rentang Sesi, Unduh Data); `Escape`/klik luar menutup menu, fokus kembali ke tombol.
+  - Responsif desktop 860–1920+ px: sidebar menyusut bertahap, composer menyisakan lajur kanan untuk EasyTouch, `overflow` horizontal dihindari; diverifikasi di browser in-app (lebar 912 px) untuk alur bersih, bermasalah (proses baris valid & batal), unggah file, akhiri sesi, rentang sesi, cari + lompat sorotan, unduh CSV/Markdown, kelola room, dan persistensi setelah reload.
