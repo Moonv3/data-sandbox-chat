@@ -5,6 +5,10 @@
   "type": "module",
   "description": "Chat-Based Data Processing Sandbox — proyek SDD modular (lihat SPEC.md & PROGRESS.md)",
   "scripts": {
+    "start": "node scripts/serve.js",
     "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

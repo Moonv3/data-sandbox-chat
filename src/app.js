@@ -3158,9 +3158,9 @@ function focusMessage(messageId) {
 // Handler aksi
 // ---------------------------------------------------------------------------
 
-function resetComposer() {
+function resetComposer({ keepText = false } = {}) {
   ui.pendingFile = null;
-  ui.els.messageInput.value = '';
+  if (!keepText) ui.els.messageInput.value = '';
   ui.els.fileInput.value = '';
   renderFileChip();
   if (!ui.els.messageInput.disabled) ui.els.messageInput.focus({ preventScroll: true });
@@ -3206,32 +3206,37 @@ function handleIngest() {
     return;
   }
   let input;
+  const typedText = ui.els.messageInput.value;
+  const fromFile = Boolean(ui.pendingFile);
   if (ui.pendingFile) {
     input = { text: ui.pendingFile.text, fileName: ui.pendingFile.name, source: 'file' };
   } else {
-    const text = ui.els.messageInput.value;
-    if (text.trim() === '') {
+    if (typedText.trim() === '') {
       showToast('Tulis data atau unggah file terlebih dahulu.', 'error');
       ui.els.messageInput.focus();
       return;
     }
-    input = { text, fileName: null, source: 'text' };
+    input = { text: typedText, fileName: null, source: 'text' };
   }
 
   try {
     const result = ingestData(ui.state, { ...input, at: new Date().toISOString() });
     const note = [];
     if (result.autoStarted) note.push(`Sesi ${result.session.code} dimulai otomatis.`);
+    // File yang sedang menunggu dikirim lebih dulu; teks yang terlanjur diketik tidak dibuang.
+    const keepTypedText = fromFile && typedText.trim() !== '';
     if (result.reportMessage) {
       const issueCount = result.parsed?.issues?.length ?? 0;
       note.push(`Data berisi ${issueCount} masalah dan belum diproses — tinjau laporan lalu pilih tindakan.`);
       commit(result.state, { scroll: true });
-      resetComposer();
+      resetComposer({ keepText: keepTypedText });
+      if (keepTypedText) note.push('Teks di kotak pesan belum dikirim — klik Kirim lagi untuk mengirimnya.');
       showToast(note.join(' '), 'info');
     } else {
       note.push('Data diproses. Review & visualisasi dikirim ke chat.');
       commit(result.state, { scroll: true });
-      resetComposer();
+      resetComposer({ keepText: keepTypedText });
+      if (keepTypedText) note.push('Teks di kotak pesan belum dikirim — klik Kirim lagi untuk mengirimnya.');
       showToast(note.join(' '), 'success');
     }
   } catch (error) {
