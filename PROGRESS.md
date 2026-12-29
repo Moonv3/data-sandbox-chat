@@ -8,13 +8,13 @@
 ## Tahapan Fase
 - [x] **Fase 0 — Spesifikasi SDD:** Penyusunan `SPEC.md`, `REQ.md`, `PROGRESS.md`, dan `AGENTS.md`.
 - [x] **Fase 1 — Session & Range Engine (`src/session-engine.js`):** Pembuatan room, buka/tutup sesi dengan kode unik (`S-01`, dst.), serta seleksi sesi tunggal / semua sesi / rentang sesi.
-- [ ] **Fase 2 — Data Ingestion, Issue Reporter, Search & Review (`src/data-processor.js`):** Parsing input teks & file, deteksi & pelaporan masalah data ("beritahu dulu"), pencarian data, serta review + interpretasi.
+- [x] **Fase 2 — Data Ingestion, Issue Reporter, Search & Review (`src/data-processor.js`):** Parsing input teks & file, deteksi & pelaporan masalah data ("beritahu dulu"), pencarian data, serta review + interpretasi.
 - [ ] **Fase 3 — End-of-Session Summary, Visualization & Export (`src/analyzer-viz.js`, `src/storage.js`):** Rangkuman & diagram otomatis saat sesi berakhir atau lintas/rentang sesi, pencarian riwayat, persistensi lokal, dan fitur download.
 - [ ] **Fase 4 — Desktop Chat UI, Detail Modal & EasyTouch Shortcut (`index.html`, `styles.css`, `src/app.js`):** Antarmuka chat desktop, ringkasan + visualisasi di bubble, tombol buka detail, dan tombol bulat *shortcut* di pojok.
 - [ ] **Fase 5 — Verifikasi SDD & Upgradability Polish:** Pengujian menyeluruh skenario utama & *edge case*, penyelarasan akhir terhadap `SPEC.md`/`REQ.md`, dan kesiapan modul untuk *upgrade*.
 
 ## Fase Aktif
-- **Fase 2**
+- **Fase 3**
 
 ## Catatan Penyelesaian
 - **Fase 1 (selesai, 2026-12-29):** `src/session-engine.js` + `tests/session-engine.test.js` (27 tes lulus via `npm test`). API: `createRoom`, `startSession`, `closeSession`, `getActiveSession`, `appendEntry`, `getSessionByCode`, `selectSessions`, `normalizeSessionCode`, `parseSessionRange`, `SessionEngineError`.
@@ -22,3 +22,12 @@
   - Kode sesi berurutan `S-01`, `S-02`, ... dan tidak dipakai ulang berkat `nextSessionNumber` di room.
   - `selectSessions` menerima `"all"`, `"S-02"`, `"S-01..S-03"`, atau `{ mode: "all" | "single" | "range" }`; hanya sesi tertutup yang terpilih, hasil terurut naik.
   - Error terstruktur (`SessionEngineError.code`): `INVALID_TITLE`, `INVALID_TOPIC_TYPE`, `INVALID_ROOM_ID`, `INVALID_ROOM`, `INVALID_SESSION_CODE`, `INVALID_RANGE`, `INVALID_SELECTOR`, `INVALID_SNAPSHOT`, `INVALID_ENTRY`, `SESSION_ACTIVE`, `SESSION_NOT_FOUND`, `SESSION_NOT_ACTIVE`, `SESSION_NOT_CLOSED`, `NO_ACTIVE_SESSION`, `NO_SESSIONS_SELECTED`.
+- **Fase 2 (selesai, 2026-12-29):** `src/data-processor.js` + `tests/data-processor.test.js` (32 tes; total 59 tes lulus via `npm test`). API: `parseInput`, `detectFormat`, `summarizeIssues`, `getCleanRows`, `getProblemRows`, `getActionOptions`, `formatIssueReport`, `searchRows`, `reviewData`, `DataProcessorError`.
+  - `parseInput(teks, { format, fileName, delimiter, columnTypes })` → `{ format, delimiter?, columns, columnTypes, rows, issues, totalRows }`; format `auto|csv|json|lines`; CSV mendukung kutip, koma/kutip ganda/baris baru dalam sel, delimiter `, ; \t |`.
+  - Baris: `{ rowIndex, raw, values, numbers }` — `raw` & `values` menyimpan data asli; `numbers` hanya berisi sel numerik valid.
+  - Masalah data (`DataIssue`) tidak pernah menghapus/mengubah data: `empty_field`, `invalid_number`, `malformed_row`, `unparsed_format`; header kosong/ganda, baris rusak, kutip tak ditutup, JSON invalid/kosong, file hanya header semuanya dilaporkan.
+  - Tipe kolom otomatis (numerik bila ada angka valid dan jumlahnya ≥ non-angka) atau dipaksa lewat `columnTypes`.
+  - "Beritahu dulu": `getActionOptions` menawarkan `review_issues` / `process_valid_only` / `cancel` saat ada masalah, dan `formatIssueReport` menyusun teks laporan untuk chat.
+  - `searchRows(rows, query, { fields, caseSensitive })` → `[{ row, rowIndex, matchedFields }]`.
+  - `reviewData(result)` → kelengkapan, statistik per kolom (mean/median/kuartil/outlier IQR/histogram untuk numerik; nilai unik & top values untuk teks), ringkasan masalah, dan `interpretation` naratif berbahasa Indonesia.
+  - Error (`DataProcessorError.code`): `INVALID_INPUT`, `EMPTY_INPUT`, `INVALID_OPTION`, `INVALID_DATA`, `INVALID_QUERY`.
